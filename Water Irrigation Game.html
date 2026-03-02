@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Irrigation Sustainability Sim</title>
+<style>
+body { font-family: sans-serif; display: flex; flex-direction: column; align-items: center; background: #f0f4f8; }
+#game-container { position: relative; border: 4px solid #333; cursor: crosshair; }
+canvas { display: block; background: #a8d5ba; }
+.stats { margin: 10px; padding: 15px; background: white; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+.controls { margin-bottom: 10px; }
+.legend { display: flex; gap: 10px; font-size: 0.8em; margin-top: 5px; }
+.box { width: 15px; height: 15px; border: 1px solid #000; }
+</style>
+</head>
+<body>
+<h2>Water Path: Sustainability Challenge</h2>
+<div class="stats">
+Cost: $<span id="cost">0</span> | Budget: $500 |
+<strong>Status: <span id="status">Plan your route</span></strong>
+</div>
+
+<div id="game-container">
+<canvas id="gridCanvas" width="500" height="400"></canvas>
+</div>
+
+<div class="legend">
+<div class="box" style="background: blue;"></div> Source
+<div class="box" style="background: gold;"></div> Farm
+<div class="box" style="background: #795548;"></div> Mountain (Costly)
+<div class="box" style="background: #9c27b0;"></div> Pollutant (Danger)
+<div class="box" style="background: #4fc3f7;"></div> Your Path
+</div>
+
+<div class="controls">
+<button onclick="resetGame()">Reset Level</button>
+<button onclick="testPath()">Test Flow</button>
+</div>
+
+<script>
+const canvas = document.getElementById('gridCanvas');
+const ctx = canvas.getContext('2d');
+const gridSize = 25;
+const rows = 16, cols = 20;
+let drawing = false;
+let path = [];
+let cost = 0;
+
+// Level Map (0: Grass, 1: Source, 2: Destination, 3: Mountain, 4: Pollutant)
+const map = [
+[1,0,0,0,3,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
+[0,0,0,0,3,3,0,0,4,4,0,0,0,0,0,0,0,0,0,0],
+[0,0,0,0,0,0,0,0,4,4,0,0,0,0,0,0,0,0,0,0],
+[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0],
+[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,2,0,0,0]
+];
+
+function drawMap() {
+ctx.clearRect(0, 0, canvas.width, canvas.height);
+for(let r=0; r<rows; r++) {
+for(let c=0; c<cols; c++) {
+let color = "#a8d5ba"; // default grass
+if(map[r] && map[r][c] === 1) color = "blue";
+if(map[r] && map[r][c] === 2) color = "gold";
+if(map[r] && map[r][c] === 3) color = "#795548";
+if(map[r] && map[r][c] === 4) color = "#9c27b0";
+
+ctx.fillStyle = color;
+ctx.fillRect(c*gridSize, r*gridSize, gridSize-1, gridSize-1);
+}
+}
+// Draw Player Path
+path.forEach(p => {
+ctx.fillStyle = "#4fc3f7";
+ctx.fillRect(p.c*gridSize, p.r*gridSize, gridSize-1, gridSize-1);
+});
+}
+
+canvas.onmousedown = () => drawing = true;
+canvas.onmouseup = () => drawing = false;
+canvas.onmousemove = (e) => {
+if(!drawing) return;
+const rect = canvas.getBoundingClientRect();
+const c = Math.floor((e.clientX - rect.left) / gridSize);
+const r = Math.floor((e.clientY - rect.top) / gridSize);
+
+if(!path.find(p => p.r === r && p.c === c)) {
+path.push({r, c});
+calculateCost(r, c);
+drawMap();
+}
+};
+
+function calculateCost(r, c) {
+let stepCost = 10; // Standard digging cost
+if(map[r] && map[r][c] === 3) stepCost = 50; // Mountains are expensive
+cost += stepCost;
+document.getElementById('cost').innerText = cost;
+}
+
+function testPath() {
+let hitPollutant = path.some(p => map[p.r] && map[p.r][p.c] === 4);
+let hitTarget = path.some(p => map[p.r] && map[p.r][p.c] === 2);
+
+if(hitPollutant) {
+document.getElementById('status').innerText = "FAILED: Water Contaminated!";
+} else if(hitTarget) {
+document.getElementById('status').innerText = "SUCCESS: Farm Irrigated!";
+} else {
+document.getElementById('status').innerText = "Keep digging to reach the farm...";
+}
+}
+
+function resetGame() {
+path = []; cost = 0;
+document.getElementById('cost').innerText = 0;
+document.getElementById('status').innerText = "Plan your route";
+drawMap();
+}
+
+drawMap();
+</script>
+</body>
+</html>
